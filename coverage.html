@@ -1,0 +1,1017 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>task-manager: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">task-manager/cmd/task-manager/main.go (0.0%)</option>
+				
+				<option value="file1">task-manager/internal/adapters/http/command_handlers.go (31.8%)</option>
+				
+				<option value="file2">task-manager/internal/adapters/http/handler.go (0.0%)</option>
+				
+				<option value="file3">task-manager/internal/adapters/http/middleware/middleware.go (0.0%)</option>
+				
+				<option value="file4">task-manager/internal/adapters/http/routes.go (0.0%)</option>
+				
+				<option value="file5">task-manager/internal/adapters/http/task_handler.go (0.0%)</option>
+				
+				<option value="file6">task-manager/internal/adapters/http/utils.go (0.0%)</option>
+				
+				<option value="file7">task-manager/internal/adapters/notification/log_notifier.go (0.0%)</option>
+				
+				<option value="file8">task-manager/internal/adapters/persistence/store.go (0.0%)</option>
+				
+				<option value="file9">task-manager/internal/application/apperrors/apperrors.go (0.0%)</option>
+				
+				<option value="file10">task-manager/internal/application/services/notification_service.go (0.0%)</option>
+				
+				<option value="file11">task-manager/internal/application/services/task_service.go (0.0%)</option>
+				
+				<option value="file12">task-manager/internal/config/config.go (0.0%)</option>
+				
+				<option value="file13">task-manager/internal/domain/constants/task_constants.go (0.0%)</option>
+				
+				<option value="file14">task-manager/internal/domain/model/task.go (0.0%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package main
+
+import (
+        "log"
+        "net/http"
+
+        httpadapter "task-manager/internal/adapters/http"
+        "task-manager/internal/adapters/persistence"
+
+        "task-manager/internal/domain/model"
+        "task-manager/internal/ports/input"
+        "task-manager/internal/ports/output"
+)
+
+// commandAdapter adapta o Store para as portas de input (comando/consulta)
+type commandAdapter struct{ s *persistence.Store }
+
+func (a *commandAdapter) CreateTask(t *model.Task) (*model.Task, error) <span class="cov0" title="0">{
+        if err := a.s.Save(t); err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+        <span class="cov0" title="0">return t, nil</span>
+}
+
+func (a *commandAdapter) UpdateTask(t *model.Task) error <span class="cov0" title="0">{ return a.s.Update(t) }</span>
+func (a *commandAdapter) DeleteTask(id string) error     <span class="cov0" title="0">{ return a.s.Delete(id) }</span>
+func (a *commandAdapter) GetTaskByID(id string) (*model.Task, error) <span class="cov0" title="0">{
+        return a.s.FindByID(id)
+}</span>
+
+func (a *commandAdapter) ListTasks(filters input.TaskFilters) ([]*model.Task, error) <span class="cov0" title="0">{
+        of := output.TaskFilters{OrderByKey: filters.OrderByKey, Status: filters.Status}
+        return a.s.FindAll(of)
+}</span>
+
+func main() <span class="cov0" title="0">{
+        store := persistence.NewStore()
+
+        cmd := &amp;commandAdapter{s: store}
+
+        mux := http.NewServeMux()
+        httpadapter.RegisterRoutes(mux, cmd, cmd)
+
+        addr := ":8080"
+        log.Printf("starting server on %s", addr)
+        if err := http.ListenAndServe(addr, mux); err != nil </span><span class="cov0" title="0">{
+                log.Fatal(err)
+        }</span>
+}
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package http
+
+import (
+        "encoding/json"
+        "net/http"
+
+        "task-manager/internal/application/apperrors"
+        "task-manager/internal/domain/model"
+        "task-manager/internal/ports/input"
+)
+
+// CreateTaskHandler cria uma nova tarefa
+func CreateTaskHandler(useCase input.TaskCommandUseCase) http.HandlerFunc <span class="cov8" title="1">{
+        return func(w http.ResponseWriter, r *http.Request) </span><span class="cov8" title="1">{
+                var task model.Task
+                if err := json.NewDecoder(r.Body).Decode(&amp;task); err != nil </span><span class="cov0" title="0">{
+                        http.Error(w, "erro ao decodificar requisição", http.StatusBadRequest)
+                        return
+                }</span>
+
+                <span class="cov8" title="1">if err := model.ValidateTask(&amp;task); err != nil </span><span class="cov8" title="1">{
+                        // transformar erro de validação em erro de aplicação tipado
+                        http.Error(w, err.Error(), apperrors.HTTPStatusFromError(apperrors.NewValidationError(err.Error())))
+                        return
+                }</span>
+
+                <span class="cov8" title="1">createdTask, err := useCase.CreateTask(&amp;task)
+                if err != nil </span><span class="cov8" title="1">{
+                        status := apperrors.HTTPStatusFromError(err)
+                        http.Error(w, err.Error(), status)
+                        return
+                }</span>
+
+                <span class="cov8" title="1">w.Header().Set("Content-Type", "application/json")
+                w.WriteHeader(http.StatusCreated)
+                json.NewEncoder(w).Encode(createdTask)</span>
+        }
+}
+
+// UpdateTaskHandler atualiza uma tarefa existente
+func UpdateTaskHandler(useCase input.TaskCommandUseCase) http.HandlerFunc <span class="cov0" title="0">{
+        return func(w http.ResponseWriter, r *http.Request) </span><span class="cov0" title="0">{
+                id := extractID(r.URL.Path)
+                if id == "" </span><span class="cov0" title="0">{
+                        http.Error(w, "id não fornecido", http.StatusBadRequest)
+                        return
+                }</span>
+
+                <span class="cov0" title="0">var task model.Task
+                if err := json.NewDecoder(r.Body).Decode(&amp;task); err != nil </span><span class="cov0" title="0">{
+                        http.Error(w, "erro ao decodificar requisição", http.StatusBadRequest)
+                        return
+                }</span>
+
+                <span class="cov0" title="0">task.ID = id
+                if err := model.ValidateTask(&amp;task); err != nil </span><span class="cov0" title="0">{
+                        http.Error(w, err.Error(), apperrors.HTTPStatusFromError(apperrors.NewValidationError(err.Error())))
+                        return
+                }</span>
+
+                <span class="cov0" title="0">if err := useCase.UpdateTask(&amp;task); err != nil </span><span class="cov0" title="0">{
+                        status := apperrors.HTTPStatusFromError(err)
+                        http.Error(w, err.Error(), status)
+                        return
+                }</span>
+
+                <span class="cov0" title="0">w.WriteHeader(http.StatusOK)</span>
+        }
+}
+
+// DeleteTaskHandler remove uma tarefa
+func DeleteTaskHandler(useCase input.TaskCommandUseCase) http.HandlerFunc <span class="cov0" title="0">{
+        return func(w http.ResponseWriter, r *http.Request) </span><span class="cov0" title="0">{
+                id := extractID(r.URL.Path)
+                if id == "" </span><span class="cov0" title="0">{
+                        http.Error(w, "id não fornecido", http.StatusBadRequest)
+                        return
+                }</span>
+
+                <span class="cov0" title="0">if err := useCase.DeleteTask(id); err != nil </span><span class="cov0" title="0">{
+                        status := apperrors.HTTPStatusFromError(err)
+                        http.Error(w, err.Error(), status)
+                        return
+                }</span>
+
+                <span class="cov0" title="0">w.WriteHeader(http.StatusNoContent)</span>
+        }
+}
+</pre>
+		
+		<pre class="file" id="file2" style="display: none">package http
+
+import "net/http"
+
+func HealthHandler(w http.ResponseWriter, r *http.Request) <span class="cov0" title="0">{
+        w.WriteHeader(http.StatusOK)
+        _, _ = w.Write([]byte("ok"))
+}</span>
+</pre>
+		
+		<pre class="file" id="file3" style="display: none">package middleware
+
+import (
+        "log"
+        "net/http"
+        "time"
+)
+
+// Logger é um middleware que registra informações sobre as requisições HTTP
+func Logger(next http.HandlerFunc) http.HandlerFunc <span class="cov0" title="0">{
+        return func(w http.ResponseWriter, r *http.Request) </span><span class="cov0" title="0">{
+                start := time.Now()
+
+                // Executa o handler
+                next(w, r)
+
+                // Log após a execução
+                log.Printf(
+                        "%s %s %s %v",
+                        r.Method,
+                        r.RequestURI,
+                        r.RemoteAddr,
+                        time.Since(start),
+                )
+        }</span>
+}
+
+// RequestID adiciona um ID único para cada requisição
+func RequestID(next http.HandlerFunc) http.HandlerFunc <span class="cov0" title="0">{
+        return func(w http.ResponseWriter, r *http.Request) </span><span class="cov0" title="0">{
+                // Adiciona header X-Request-ID se não existir
+                if r.Header.Get("X-Request-ID") == "" </span><span class="cov0" title="0">{
+                        requestID := generateRequestID()
+                        r.Header.Set("X-Request-ID", requestID)
+                        w.Header().Set("X-Request-ID", requestID)
+                }</span>
+                <span class="cov0" title="0">next(w, r)</span>
+        }
+}
+
+// Recovery é um middleware que recupera de panics
+func Recovery(next http.HandlerFunc) http.HandlerFunc <span class="cov0" title="0">{
+        return func(w http.ResponseWriter, r *http.Request) </span><span class="cov0" title="0">{
+                defer func() </span><span class="cov0" title="0">{
+                        if err := recover(); err != nil </span><span class="cov0" title="0">{
+                                log.Printf("panic: %v", err)
+                                http.Error(w, "Internal Server Error", http.StatusInternalServerError)
+                        }</span>
+                }()
+                <span class="cov0" title="0">next(w, r)</span>
+        }
+}
+
+// generateRequestID gera um ID único para a requisição
+func generateRequestID() string <span class="cov0" title="0">{
+        return time.Now().Format("20060102150405") + "-" + randomString(6)
+}</span>
+
+// randomString gera uma string aleatória de n caracteres
+func randomString(n int) string <span class="cov0" title="0">{
+        const letters = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"
+        b := make([]byte, n)
+        for i := range b </span><span class="cov0" title="0">{
+                b[i] = letters[time.Now().UnixNano()%int64(len(letters))]
+        }</span>
+        <span class="cov0" title="0">return string(b)</span>
+}</pre>
+		
+		<pre class="file" id="file4" style="display: none">package http
+
+import (
+        "net/http"
+        "task-manager/internal/ports/input"
+)
+
+// RegisterRoutes registra todas as rotas HTTP
+func RegisterRoutes(
+        mux *http.ServeMux,
+        queryUC input.TaskQueryUseCase,
+        commandUC input.TaskCommandUseCase,
+) <span class="cov0" title="0">{
+        // Rota de health check
+        mux.HandleFunc("/health", HealthHandler)
+
+        // Rotas de consulta e comando
+        mux.HandleFunc("/tasks", func(w http.ResponseWriter, r *http.Request) </span><span class="cov0" title="0">{
+                switch r.Method </span>{
+                case http.MethodGet:<span class="cov0" title="0">
+                        ListTasksHandler(queryUC)(w, r)</span>
+                case http.MethodPost:<span class="cov0" title="0">
+                        CreateTaskHandler(commandUC)(w, r)</span>
+                default:<span class="cov0" title="0">
+                        http.Error(w, "método não permitido", http.StatusMethodNotAllowed)</span>
+                }
+        })
+
+        <span class="cov0" title="0">mux.HandleFunc("/tasks/", func(w http.ResponseWriter, r *http.Request) </span><span class="cov0" title="0">{
+                switch r.Method </span>{
+                case http.MethodGet:<span class="cov0" title="0">
+                        GetTaskHandler(queryUC)(w, r)</span>
+                case http.MethodPut:<span class="cov0" title="0">
+                        UpdateTaskHandler(commandUC)(w, r)</span>
+                case http.MethodDelete:<span class="cov0" title="0">
+                        DeleteTaskHandler(commandUC)(w, r)</span>
+                default:<span class="cov0" title="0">
+                        http.Error(w, "método não permitido", http.StatusMethodNotAllowed)</span>
+                }
+        })
+}
+</pre>
+		
+		<pre class="file" id="file5" style="display: none">package http
+
+import (
+        "encoding/json"
+        "net/http"
+
+        "task-manager/internal/application/apperrors"
+        "task-manager/internal/domain/model"
+        "task-manager/internal/ports/input"
+)
+
+func ListTasksHandler(useCase input.TaskQueryUseCase) http.HandlerFunc <span class="cov0" title="0">{
+        return func(w http.ResponseWriter, r *http.Request) </span><span class="cov0" title="0">{
+                // Extrai filtros da query string
+                status := r.URL.Query().Get("status")
+                orderBy := r.URL.Query().Get("order_by")
+
+                var statusPtr *model.TaskStatus
+                if status != "" </span><span class="cov0" title="0">{
+                        s := model.TaskStatus(status)
+                        if err := s.Validate(); err != nil </span><span class="cov0" title="0">{
+                                http.Error(w, "status inválido", http.StatusBadRequest)
+                                return
+                        }</span>
+                        <span class="cov0" title="0">statusPtr = &amp;s</span>
+                }
+
+                <span class="cov0" title="0">filters := input.TaskFilters{
+                        Status:     statusPtr,
+                        OrderByKey: orderBy,
+                }
+
+                tasks, err := useCase.ListTasks(filters)
+                if err != nil </span><span class="cov0" title="0">{
+                        status := apperrors.HTTPStatusFromError(err)
+                        http.Error(w, err.Error(), status)
+                        return
+                }</span>
+
+                <span class="cov0" title="0">w.Header().Set("Content-Type", "application/json")
+                w.WriteHeader(http.StatusOK)
+                if err := json.NewEncoder(w).Encode(tasks); err != nil </span><span class="cov0" title="0">{
+                        http.Error(w, "erro ao codificar resposta", http.StatusInternalServerError)
+                        return
+                }</span>
+        }
+}
+
+// GetTaskHandler retorna uma tarefa específica
+func GetTaskHandler(useCase input.TaskQueryUseCase) http.HandlerFunc <span class="cov0" title="0">{
+        return func(w http.ResponseWriter, r *http.Request) </span><span class="cov0" title="0">{
+                id := extractID(r.URL.Path)
+                if id == "" </span><span class="cov0" title="0">{
+                        http.Error(w, "id não fornecido", http.StatusBadRequest)
+                        return
+                }</span>
+
+                <span class="cov0" title="0">task, err := useCase.GetTaskByID(id)
+                if err != nil </span><span class="cov0" title="0">{
+                        status := apperrors.HTTPStatusFromError(err)
+                        http.Error(w, err.Error(), status)
+                        return
+                }</span>
+
+                <span class="cov0" title="0">if task == nil </span><span class="cov0" title="0">{
+                        http.Error(w, "tarefa não encontrada", http.StatusNotFound)
+                        return
+                }</span>
+
+                <span class="cov0" title="0">w.Header().Set("Content-Type", "application/json")
+                json.NewEncoder(w).Encode(task)</span>
+        }
+}
+</pre>
+		
+		<pre class="file" id="file6" style="display: none">package http
+
+import "strings"
+
+// extractID extrai o ID da URL no formato /tasks/{id}
+func extractID(path string) string <span class="cov0" title="0">{
+        parts := strings.Split(path, "/")
+        if len(parts) &lt; 3 </span><span class="cov0" title="0">{
+                return ""
+        }</span>
+        <span class="cov0" title="0">return parts[2]</span>
+}
+</pre>
+		
+		<pre class="file" id="file7" style="display: none">package notification
+
+import (
+        "log"
+        "task-manager/internal/domain/model"
+)
+
+// LogNotifier é um adaptador simples que implementa NotificationPort
+type LogNotifier struct{}
+
+func NewLogNotifier() *LogNotifier <span class="cov0" title="0">{
+        return &amp;LogNotifier{}
+}</span>
+
+func (n *LogNotifier) NotifyTaskDeadlineApproaching(task *model.Task) error <span class="cov0" title="0">{
+        log.Printf("ALERTA: Tarefa %s (%s) está próxima do prazo: %s",
+                task.ID, task.Title, task.Deadline.Format("2006-01-02 15:04:05"))
+        return nil
+}</span>
+</pre>
+		
+		<pre class="file" id="file8" style="display: none">package persistence
+
+import (
+        "fmt"
+        "sync"
+        "task-manager/internal/domain/model"
+        "task-manager/internal/ports/output"
+        "time"
+)
+
+type Store struct {
+        mu sync.Mutex
+        m  map[string]*model.Task
+}
+
+func NewStore() *Store <span class="cov0" title="0">{ return &amp;Store{m: make(map[string]*model.Task)} }</span>
+
+func (s *Store) Save(t *model.Task) error <span class="cov0" title="0">{
+        s.mu.Lock()
+        defer s.mu.Unlock()
+        if t.ID == "" </span><span class="cov0" title="0">{
+                // simple ID generation
+                t.ID = generateID()
+        }</span>
+        <span class="cov0" title="0">now := time.Now()
+        if t.CreatedAt.IsZero() </span><span class="cov0" title="0">{
+                t.CreatedAt = now
+        }</span>
+        <span class="cov0" title="0">t.UpdatedAt = now
+        s.m[t.ID] = t
+        return nil</span>
+}
+
+func (s *Store) FindByID(id string) (*model.Task, error) <span class="cov0" title="0">{
+        s.mu.Lock()
+        defer s.mu.Unlock()
+        if t, ok := s.m[id]; ok </span><span class="cov0" title="0">{
+                return t, nil
+        }</span>
+        <span class="cov0" title="0">return nil, nil</span>
+}
+
+// Update atualiza uma tarefa existente
+func (s *Store) Update(t *model.Task) error <span class="cov0" title="0">{
+        s.mu.Lock()
+        defer s.mu.Unlock()
+        if t == nil || t.ID == "" </span><span class="cov0" title="0">{
+                return fmt.Errorf("invalid task")
+        }</span>
+        <span class="cov0" title="0">if _, ok := s.m[t.ID]; !ok </span><span class="cov0" title="0">{
+                return fmt.Errorf("task not found")
+        }</span>
+        <span class="cov0" title="0">t.UpdatedAt = time.Now()
+        s.m[t.ID] = t
+        return nil</span>
+}
+
+// Delete remove uma tarefa pelo id
+func (s *Store) Delete(id string) error <span class="cov0" title="0">{
+        s.mu.Lock()
+        defer s.mu.Unlock()
+        if _, ok := s.m[id]; !ok </span><span class="cov0" title="0">{
+                return fmt.Errorf("task not found")
+        }</span>
+        <span class="cov0" title="0">delete(s.m, id)
+        return nil</span>
+}
+
+// FindAll retorna tarefas aplicando filtros simples e ordenação por deadline
+func (s *Store) FindAll(filters output.TaskFilters) ([]*model.Task, error) <span class="cov0" title="0">{
+        s.mu.Lock()
+        defer s.mu.Unlock()
+        var res []*model.Task
+        for _, t := range s.m </span><span class="cov0" title="0">{
+                // filtrar por status se informado
+                if filters.Status != nil </span><span class="cov0" title="0">{
+                        if t.Status != *filters.Status </span><span class="cov0" title="0">{
+                                continue</span>
+                        }
+                }
+                <span class="cov0" title="0">res = append(res, t)</span>
+        }
+
+        // ordenar por deadline se pedido
+        <span class="cov0" title="0">if filters.OrderByKey == "deadline" </span><span class="cov0" title="0">{
+                // simples bubble sort pois dataset pequeno (in-memory)
+                for i := 0; i &lt; len(res); i++ </span><span class="cov0" title="0">{
+                        for j := i + 1; j &lt; len(res); j++ </span><span class="cov0" title="0">{
+                                if res[i].Deadline.After(res[j].Deadline) </span><span class="cov0" title="0">{
+                                        res[i], res[j] = res[j], res[i]
+                                }</span>
+                        }
+                }
+        }
+
+        <span class="cov0" title="0">return res, nil</span>
+}
+
+// generateID returns a simple unique-ish string using timestamp.
+func generateID() string <span class="cov0" title="0">{
+        return fmt.Sprintf("%d", time.Now().UnixNano())
+}</span>
+</pre>
+		
+		<pre class="file" id="file9" style="display: none">package apperrors
+
+import "errors"
+
+// ValidationError representa um erro de validação de negócio
+type ValidationError struct{ Msg string }
+
+func (e *ValidationError) Error() string <span class="cov0" title="0">{ return e.Msg }</span>
+
+// NotFoundError representa um recurso não encontrado
+type NotFoundError struct{ Msg string }
+
+func (e *NotFoundError) Error() string <span class="cov0" title="0">{ return e.Msg }</span>
+
+// NewValidationError cria um ValidationError
+func NewValidationError(msg string) error <span class="cov0" title="0">{ return &amp;ValidationError{Msg: msg} }</span>
+
+// NewNotFoundError cria um NotFoundError
+func NewNotFoundError(msg string) error <span class="cov0" title="0">{ return &amp;NotFoundError{Msg: msg} }</span>
+
+// HTTPStatusFromError mapeia um erro de aplicação para o status HTTP apropriado
+func HTTPStatusFromError(err error) int <span class="cov0" title="0">{
+        if err == nil </span><span class="cov0" title="0">{
+                return 200
+        }</span>
+        <span class="cov0" title="0">var ve *ValidationError
+        if errors.As(err, &amp;ve) </span><span class="cov0" title="0">{
+                return 400
+        }</span>
+        <span class="cov0" title="0">var nfe *NotFoundError
+        if errors.As(err, &amp;nfe) </span><span class="cov0" title="0">{
+                return 404
+        }</span>
+        <span class="cov0" title="0">return 500</span>
+}
+</pre>
+		
+		<pre class="file" id="file10" style="display: none">package services
+
+import (
+        "fmt"
+        "sync"
+        "task-manager/internal/domain/model"
+        "task-manager/internal/ports/output"
+        "time"
+)
+
+// NotificationService implementa o caso de uso de notificações
+type NotificationService struct {
+        repository output.TaskRepositoryPort
+        notifier   output.NotificationPort
+        ticker     *time.Ticker
+        stopChan   chan struct{}
+        wg         sync.WaitGroup
+}
+
+func NewNotificationService(
+        repo output.TaskRepositoryPort,
+        notifier output.NotificationPort,
+) *NotificationService <span class="cov0" title="0">{
+        return &amp;NotificationService{
+                repository: repo,
+                notifier:   notifier,
+                stopChan:   make(chan struct{}),
+        }
+}</span>
+
+// StartBackgroundWorker inicia o worker de notificações
+func (s *NotificationService) StartBackgroundWorker() <span class="cov0" title="0">{
+        s.ticker = time.NewTicker(1 * time.Minute)
+        s.wg.Add(1)
+
+        go func() </span><span class="cov0" title="0">{
+                defer s.wg.Done()
+                for </span><span class="cov0" title="0">{
+                        select </span>{
+                        case &lt;-s.ticker.C:<span class="cov0" title="0">
+                                if err := s.ProcessDeadlineNotifications(); err != nil </span><span class="cov0" title="0">{
+                                        fmt.Printf("erro ao processar notificações: %v\n", err)
+                                }</span>
+                        case &lt;-s.stopChan:<span class="cov0" title="0">
+                                return</span>
+                        }
+                }
+        }()
+}
+
+// StopBackgroundWorker para o worker de notificações
+func (s *NotificationService) StopBackgroundWorker() <span class="cov0" title="0">{
+        if s.ticker != nil </span><span class="cov0" title="0">{
+                s.ticker.Stop()
+                close(s.stopChan)
+                s.wg.Wait()
+        }</span>
+}
+
+// ProcessDeadlineNotifications implementa a lógica de verificação e notificação
+func (s *NotificationService) ProcessDeadlineNotifications() error <span class="cov0" title="0">{
+        // Busca todas as tarefas não completadas
+        filters := output.TaskFilters{
+                // não filtramos por status aqui; filtraremos após obter as tarefas
+                OrderByKey: "deadline",
+        }
+
+        tasks, err := s.repository.FindAll(filters)
+        if err != nil </span><span class="cov0" title="0">{
+                return fmt.Errorf("erro ao buscar tarefas: %w", err)
+        }</span>
+
+        <span class="cov0" title="0">for _, task := range tasks </span><span class="cov0" title="0">{
+                // ignora tarefas já concluídas
+                if task.Status == model.TaskStatusCompleted </span><span class="cov0" title="0">{
+                        continue</span>
+                }
+
+                <span class="cov0" title="0">if task.ShouldNotify() </span><span class="cov0" title="0">{
+                        if err := s.notifier.NotifyTaskDeadlineApproaching(task); err != nil </span><span class="cov0" title="0">{
+                                fmt.Printf("erro ao notificar tarefa %s: %v\n", task.ID, err)
+                                continue</span>
+                        }
+
+                        <span class="cov0" title="0">task.MarkNotified()
+                        if err := s.repository.Update(task); err != nil </span><span class="cov0" title="0">{
+                                fmt.Printf("erro ao atualizar status de notificação da tarefa %s: %v\n", task.ID, err)
+                        }</span>
+                }
+        }
+
+        <span class="cov0" title="0">return nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file11" style="display: none">package services
+
+import (
+        "time"
+
+        "task-manager/internal/application/apperrors"
+        "task-manager/internal/domain/model"
+        "task-manager/internal/ports/input"
+        "task-manager/internal/ports/output"
+)
+
+// TaskService implementa os casos de uso de tarefas
+type TaskService struct {
+        repo output.TaskRepositoryPort
+}
+
+// NewTaskService cria um TaskService a partir de uma porta de repositório
+func NewTaskService(r output.TaskRepositoryPort) *TaskService <span class="cov0" title="0">{
+        return &amp;TaskService{repo: r}
+}</span>
+
+// Create aplica validações de negócio, defaults e persiste a tarefa.
+func (s *TaskService) Create(t *model.Task) (*model.Task, error) <span class="cov0" title="0">{
+        // validações de modelo (invariantes da entidade)
+        if err := model.ValidateTask(t); err != nil </span><span class="cov0" title="0">{
+                return nil, apperrors.NewValidationError(err.Error())
+        }</span>
+
+        // regras adicionais de negócio: deadline deve ser futuro
+        <span class="cov0" title="0">if time.Until(t.Deadline) &lt; 0 </span><span class="cov0" title="0">{
+                return nil, apperrors.NewValidationError("deadline não pode ser no passado")
+        }</span>
+
+        <span class="cov0" title="0">now := time.Now()
+        if t.CreatedAt.IsZero() </span><span class="cov0" title="0">{
+                t.CreatedAt = now
+        }</span>
+        <span class="cov0" title="0">t.UpdatedAt = now
+
+        if err := s.repo.Save(t); err != nil </span><span class="cov0" title="0">{
+                return nil, err
+        }</span>
+        <span class="cov0" title="0">return t, nil</span>
+}
+
+// Update e Delete podem delegar ao repositório; use-cases adicionais podem ser adicionados aqui
+func (s *TaskService) Update(t *model.Task) error <span class="cov0" title="0">{
+        if err := model.ValidateTask(t); err != nil </span><span class="cov0" title="0">{
+                return apperrors.NewValidationError(err.Error())
+        }</span>
+        <span class="cov0" title="0">t.UpdatedAt = time.Now()
+        return s.repo.Update(t)</span>
+}
+
+func (s *TaskService) Delete(id string) error <span class="cov0" title="0">{
+        // possível validação adicional aqui
+        return s.repo.Delete(id)
+}</span>
+
+// --- Métodos que implementam as interfaces de input (use-cases) ---
+// CreateTask implementa input.TaskCommandUseCase
+func (s *TaskService) CreateTask(task *model.Task) (*model.Task, error) <span class="cov0" title="0">{
+        return s.Create(task)
+}</span>
+
+// UpdateTask implementa input.TaskCommandUseCase
+func (s *TaskService) UpdateTask(task *model.Task) error <span class="cov0" title="0">{
+        return s.Update(task)
+}</span>
+
+// DeleteTask implementa input.TaskCommandUseCase
+func (s *TaskService) DeleteTask(id string) error <span class="cov0" title="0">{
+        return s.Delete(id)
+}</span>
+
+// ListTasks implementa input.TaskQueryUseCase
+func (s *TaskService) ListTasks(filters input.TaskFilters) ([]*model.Task, error) <span class="cov0" title="0">{
+        of := output.TaskFilters{OrderByKey: filters.OrderByKey, Status: filters.Status}
+        return s.repo.FindAll(of)
+}</span>
+
+// GetTaskByID implementa input.TaskQueryUseCase
+func (s *TaskService) GetTaskByID(id string) (*model.Task, error) <span class="cov0" title="0">{
+        return s.repo.FindByID(id)
+}</span>
+</pre>
+		
+		<pre class="file" id="file12" style="display: none">package config
+
+import "time"
+
+// AppConfig contém as configurações globais da aplicação
+type AppConfig struct {
+        Server   ServerConfig
+        Business BusinessConfig
+}
+
+// ServerConfig contém configurações do servidor HTTP
+type ServerConfig struct {
+        Port         string
+        ReadTimeout  time.Duration
+        WriteTimeout time.Duration
+}
+
+// BusinessConfig contém regras de negócio configuráveis
+type BusinessConfig struct {
+        MinTitleLength        int
+        MaxTitleLength        int
+        MaxDescriptionLength  int
+        MinDeadlineFromNow    time.Duration
+        NotificationThreshold time.Duration
+}
+
+// DefaultConfig retorna uma configuração padrão
+func DefaultConfig() AppConfig <span class="cov0" title="0">{
+        return AppConfig{
+                Server: ServerConfig{
+                        Port:         ":8080",
+                        ReadTimeout:  time.Second * 15,
+                        WriteTimeout: time.Second * 15,
+                },
+                Business: BusinessConfig{
+                        MinTitleLength:        3,
+                        MaxTitleLength:        100,
+                        MaxDescriptionLength:  500,
+                        MinDeadlineFromNow:    time.Hour,      // mínimo 1 hora no futuro
+                        NotificationThreshold: time.Hour * 24, // notifica 24h antes
+                },
+        }
+}</span>
+</pre>
+		
+		<pre class="file" id="file13" style="display: none">package constants
+
+// TaskStatus representa o status de uma tarefa
+type TaskStatus string
+
+const (
+        TaskStatusPending    TaskStatus = "pending"
+        TaskStatusInProgress TaskStatus = "in_progress"
+        TaskStatusCompleted  TaskStatus = "completed"
+)
+
+// IsValid verifica se o status é válido
+func (s TaskStatus) IsValid() bool <span class="cov0" title="0">{
+        switch s </span>{
+        case TaskStatusPending, TaskStatusInProgress, TaskStatusCompleted:<span class="cov0" title="0">
+                return true</span>
+        default:<span class="cov0" title="0">
+                return false</span>
+        }
+}
+
+// TaskPriority representa a prioridade de uma tarefa
+type TaskPriority string
+
+const (
+        TaskPriorityLow    TaskPriority = "low"
+        TaskPriorityMedium TaskPriority = "medium"
+        TaskPriorityHigh   TaskPriority = "high"
+)
+
+// IsValid verifica se a prioridade é válida
+func (p TaskPriority) IsValid() bool <span class="cov0" title="0">{
+        switch p </span>{
+        case TaskPriorityLow, TaskPriorityMedium, TaskPriorityHigh:<span class="cov0" title="0">
+                return true</span>
+        default:<span class="cov0" title="0">
+                return false</span>
+        }
+}
+
+// OrderBy representa as opções de ordenação
+type OrderBy string
+
+const (
+        OrderByDeadline   OrderBy = "deadline"
+        OrderByPriority   OrderBy = "priority"
+        OrderByStatus     OrderBy = "status"
+        OrderByCreatedAt  OrderBy = "created_at"
+        OrderByUpdateddAt OrderBy = "updated_at"
+)
+
+// IsValid verifica se a ordenação é válida
+func (o OrderBy) IsValid() bool <span class="cov0" title="0">{
+        switch o </span>{
+        case OrderByDeadline, OrderByPriority, OrderByStatus, OrderByCreatedAt, OrderByUpdateddAt:<span class="cov0" title="0">
+                return true</span>
+        default:<span class="cov0" title="0">
+                return false</span>
+        }
+}
+</pre>
+		
+		<pre class="file" id="file14" style="display: none">package model
+
+import (
+        "errors"
+        "time"
+)
+
+type TaskStatus string
+
+const (
+        TaskStatusPending    TaskStatus = "pending"
+        TaskStatusInProgress TaskStatus = "in_progress"
+        TaskStatusCompleted  TaskStatus = "completed"
+)
+
+func (s TaskStatus) Validate() error <span class="cov0" title="0">{
+        switch s </span>{
+        case TaskStatusPending, TaskStatusInProgress, TaskStatusCompleted:<span class="cov0" title="0">
+                return nil</span>
+        default:<span class="cov0" title="0">
+                return errors.New("status inválido")</span>
+        }
+}
+
+// Task representa uma tarefa no sistema
+type Task struct {
+        ID          string     `json:"id"`
+        Title       string     `json:"title"`
+        Description string     `json:"description,omitempty"`
+        Status      TaskStatus `json:"status"`
+        CreatedAt   time.Time  `json:"created_at"`
+        UpdatedAt   time.Time  `json:"updated_at"`
+        Deadline    time.Time  `json:"deadline"`
+        // Notified indica se já foi enviada notificação dessa tarefa
+        Notified bool `json:"notified"`
+}
+
+// ValidateTask valida os campos da tarefa
+func ValidateTask(task *Task) error <span class="cov0" title="0">{
+        if task.Title == "" </span><span class="cov0" title="0">{
+                return errors.New("título é obrigatório")
+        }</span>
+        <span class="cov0" title="0">if len(task.Title) &lt; 3 </span><span class="cov0" title="0">{
+                return errors.New("título muito curto")
+        }</span>
+        <span class="cov0" title="0">if task.Status == "" </span><span class="cov0" title="0">{
+                task.Status = TaskStatusPending
+        }</span>
+        <span class="cov0" title="0">if err := task.Status.Validate(); err != nil </span><span class="cov0" title="0">{
+                return err
+        }</span>
+        <span class="cov0" title="0">if task.Deadline.IsZero() </span><span class="cov0" title="0">{
+                return errors.New("data limite é obrigatória")
+        }</span>
+        <span class="cov0" title="0">return nil</span>
+}
+
+// ShouldNotify determina se a tarefa exige notificação (próxima do prazo)
+func (t *Task) ShouldNotify() bool <span class="cov0" title="0">{
+        if t == nil </span><span class="cov0" title="0">{
+                return false
+        }</span>
+        <span class="cov0" title="0">if t.Status == TaskStatusCompleted </span><span class="cov0" title="0">{
+                return false
+        }</span>
+        <span class="cov0" title="0">if t.Notified </span><span class="cov0" title="0">{
+                return false
+        }</span>
+        // Notifica quando faltar até 24 horas para o deadline (e ainda não passou)
+        <span class="cov0" title="0">d := time.Until(t.Deadline)
+        if d &lt;= 24*time.Hour &amp;&amp; d &gt;= 0 </span><span class="cov0" title="0">{
+                return true
+        }</span>
+        <span class="cov0" title="0">return false</span>
+}
+
+// MarkNotified marca a tarefa como notificada e atualiza o timestamp
+func (t *Task) MarkNotified() <span class="cov0" title="0">{
+        if t == nil </span><span class="cov0" title="0">{
+                return
+        }</span>
+        <span class="cov0" title="0">t.Notified = true
+        t.UpdatedAt = time.Now()</span>
+}
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>

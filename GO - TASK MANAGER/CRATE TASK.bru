@@ -1,0 +1,27 @@
+meta {
+  name: CRATE TASK
+  type: http
+  seq: 3
+}
+
+post {
+  url: http://localhost:8080/tasks
+  body: json
+  auth: inherit
+}
+
+body:json {
+  {
+  "title": "A2",
+  "description": "Comprar presente de aniversário",
+  "deadline": "2025-09-20T12:00:00Z",
+  "status": "pending"
+  }
+  
+  
+}
+
+settings {
+  encodeUrl: false
+  timeout: 0
+}

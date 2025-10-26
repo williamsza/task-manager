@@ -1,0 +1,9 @@
+{
+  "version": "1",
+  "name": "GO - TASK MANAGER",
+  "type": "collection",
+  "ignore": [
+    "node_modules",
+    ".git"
+  ]
+}

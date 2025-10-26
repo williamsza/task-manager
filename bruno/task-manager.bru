@@ -1,0 +1,52 @@
+meta {
+  name: Tasks API
+  client: bruno
+  env: local
+}
+
+# Health Check
+GET {{baseUrl}}/health
+
+# Criar nova tarefa
+POST {{baseUrl}}/tasks
+Content-Type: application/json
+
+{
+  "title": "Implementar autenticação",
+  "description": "Adicionar JWT e middleware de auth",
+  "deadline": "2025-10-26T15:00:00Z",
+  "status": "Pendente"
+}
+
+# Criar tarefa inválida (título curto)
+POST {{baseUrl}}/tasks
+Content-Type: application/json
+
+{
+  "title": "ab",
+  "description": "Título muito curto",
+  "deadline": "2025-10-26T15:00:00Z",
+  "status": "Pendente"
+}
+
+# Criar tarefa inválida (status inválido)
+POST {{baseUrl}}/tasks
+Content-Type: application/json
+
+{
+  "title": "Tarefa teste",
+  "description": "Status inválido",
+  "deadline": "2025-10-26T15:00:00Z",
+  "status": "InvalidStatus"
+}
+
+# Criar tarefa inválida (deadline no passado)
+POST {{baseUrl}}/tasks
+Content-Type: application/json
+
+{
+  "title": "Tarefa teste",
+  "description": "Deadline no passado",
+  "deadline": "2020-01-01T00:00:00Z",
+  "status": "Pendente"
+}

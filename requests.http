@@ -1,0 +1,23 @@
+### Health check
+GET http://localhost:8080/health
+
+### Criar tarefa (POST /tasks)
+POST http://localhost:8080/tasks
+Content-Type: application/json
+
+{
+  "title": "Minha tarefa de teste",
+  "description": "Descrição de teste",
+  "deadline": "2025-10-26T12:00:00Z",
+  "status": "Pendente"
+}
+
+### Requisição inválida (title curto)
+POST http://localhost:8080/tasks
+Content-Type: application/json
+
+{
+  "title": "ab",
+  "deadline": "2025-10-26T12:00:00Z",
+  "status": "Pendente"
+}
