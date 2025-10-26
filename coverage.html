@@ -83,7 +83,7 @@
 				
 				<option value="file13">task-manager/internal/domain/constants/task_constants.go (0.0%)</option>
 				
-				<option value="file14">task-manager/internal/domain/model/task.go (0.0%)</option>
+				<option value="file14">task-manager/internal/domain/model/task.go (96.4%)</option>
 				
 				</select>
 			</div>
@@ -173,6 +173,7 @@ func CreateTaskHandler(useCase input.TaskCommandUseCase) http.HandlerFunc <span 
                         http.Error(w, err.Error(), apperrors.HTTPStatusFromError(apperrors.NewValidationError(err.Error())))
                         return
                 }</span>
+                
 
                 <span class="cov8" title="1">createdTask, err := useCase.CreateTask(&amp;task)
                 if err != nil </span><span class="cov8" title="1">{
@@ -755,6 +756,12 @@ func (s *TaskService) Update(t *model.Task) error <span class="cov0" title="0">{
         if err := model.ValidateTask(t); err != nil </span><span class="cov0" title="0">{
                 return apperrors.NewValidationError(err.Error())
         }</span>
+
+        // regras adicionais de negócio: deadline deve ser futuro
+        <span class="cov0" title="0">if time.Until(t.Deadline) &lt; 0 </span><span class="cov0" title="0">{
+                return apperrors.NewValidationError("deadline não pode ser no passado")
+        }</span>
+
         <span class="cov0" title="0">t.UpdatedAt = time.Now()
         return s.repo.Update(t)</span>
 }
@@ -914,11 +921,11 @@ const (
         TaskStatusCompleted  TaskStatus = "completed"
 )
 
-func (s TaskStatus) Validate() error <span class="cov0" title="0">{
+func (s TaskStatus) Validate() error <span class="cov8" title="1">{
         switch s </span>{
-        case TaskStatusPending, TaskStatusInProgress, TaskStatusCompleted:<span class="cov0" title="0">
+        case TaskStatusPending, TaskStatusInProgress, TaskStatusCompleted:<span class="cov8" title="1">
                 return nil</span>
-        default:<span class="cov0" title="0">
+        default:<span class="cov8" title="1">
                 return errors.New("status inválido")</span>
         }
 }
@@ -937,50 +944,50 @@ type Task struct {
 }
 
 // ValidateTask valida os campos da tarefa
-func ValidateTask(task *Task) error <span class="cov0" title="0">{
-        if task.Title == "" </span><span class="cov0" title="0">{
+func ValidateTask(task *Task) error <span class="cov8" title="1">{
+        if task.Title == "" </span><span class="cov8" title="1">{
                 return errors.New("título é obrigatório")
         }</span>
-        <span class="cov0" title="0">if len(task.Title) &lt; 3 </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if len(task.Title) &lt; 3 </span><span class="cov8" title="1">{
                 return errors.New("título muito curto")
         }</span>
-        <span class="cov0" title="0">if task.Status == "" </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if task.Status == "" </span><span class="cov0" title="0">{
                 task.Status = TaskStatusPending
         }</span>
-        <span class="cov0" title="0">if err := task.Status.Validate(); err != nil </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if err := task.Status.Validate(); err != nil </span><span class="cov8" title="1">{
                 return err
         }</span>
-        <span class="cov0" title="0">if task.Deadline.IsZero() </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if task.Deadline.IsZero() </span><span class="cov8" title="1">{
                 return errors.New("data limite é obrigatória")
         }</span>
-        <span class="cov0" title="0">return nil</span>
+        <span class="cov8" title="1">return nil</span>
 }
 
 // ShouldNotify determina se a tarefa exige notificação (próxima do prazo)
-func (t *Task) ShouldNotify() bool <span class="cov0" title="0">{
-        if t == nil </span><span class="cov0" title="0">{
+func (t *Task) ShouldNotify() bool <span class="cov8" title="1">{
+        if t == nil </span><span class="cov8" title="1">{
                 return false
         }</span>
-        <span class="cov0" title="0">if t.Status == TaskStatusCompleted </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if t.Status == TaskStatusCompleted </span><span class="cov8" title="1">{
                 return false
         }</span>
-        <span class="cov0" title="0">if t.Notified </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">if t.Notified </span><span class="cov8" title="1">{
                 return false
         }</span>
         // Notifica quando faltar até 24 horas para o deadline (e ainda não passou)
-        <span class="cov0" title="0">d := time.Until(t.Deadline)
-        if d &lt;= 24*time.Hour &amp;&amp; d &gt;= 0 </span><span class="cov0" title="0">{
+        <span class="cov8" title="1">d := time.Until(t.Deadline)
+        if d &lt;= 24*time.Hour &amp;&amp; d &gt;= 0 </span><span class="cov8" title="1">{
                 return true
         }</span>
-        <span class="cov0" title="0">return false</span>
+        <span class="cov8" title="1">return false</span>
 }
 
 // MarkNotified marca a tarefa como notificada e atualiza o timestamp
-func (t *Task) MarkNotified() <span class="cov0" title="0">{
-        if t == nil </span><span class="cov0" title="0">{
+func (t *Task) MarkNotified() <span class="cov8" title="1">{
+        if t == nil </span><span class="cov8" title="1">{
                 return
         }</span>
-        <span class="cov0" title="0">t.Notified = true
+        <span class="cov8" title="1">t.Notified = true
         t.UpdatedAt = time.Now()</span>
 }
 </pre>

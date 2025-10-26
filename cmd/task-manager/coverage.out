@@ -1,0 +1,10 @@
+mode: set
+task-manager/cmd/task-manager/main.go:18.73,19.36 1 0
+task-manager/cmd/task-manager/main.go:19.36,21.3 1 0
+task-manager/cmd/task-manager/main.go:22.2,22.15 1 0
+task-manager/cmd/task-manager/main.go:25.58,25.82 1 0
+task-manager/cmd/task-manager/main.go:26.58,26.83 1 0
+task-manager/cmd/task-manager/main.go:27.70,29.2 1 0
+task-manager/cmd/task-manager/main.go:31.86,34.2 2 0
+task-manager/cmd/task-manager/main.go:36.13,46.55 7 0
+task-manager/cmd/task-manager/main.go:46.55,48.3 1 0
